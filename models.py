@@ -6,8 +6,7 @@ class BananaDelivery:
         self.banana_amount = banana_amount
 
 class Store:
-    def __init__(self, agent_id: Any, action: Any, coins: int, bananas: int, banana_deliveries: list[BananaDelivery], promotions: int) -> None:
-        self.agent_id = agent_id
+    def __init__(self, action: Any, coins: int, bananas: int, banana_deliveries: list[BananaDelivery], promotions: int) -> None:
         self.action = action
         self.coins = coins
         self.bananas = bananas

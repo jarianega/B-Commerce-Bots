@@ -41,7 +41,7 @@ def play_game_match(agents: list[ag.Agent]):
 def initialize_first_round(agents: list[ag.Agent]):
     stores: dict[Any, models.Store] = {}
     for agent in agents:
-        stores[agent.id] = models.Store(agent.id, models.SkipRound(), 10, 10, [], 0)
+        stores[agent.id] = models.Store(models.SkipRound(), 10, 10, [], 0)
     return models.GameRound(0, 0, stores)
 
 def calculate_game_round(previous_game_round: models.GameRound, actions):
@@ -76,7 +76,6 @@ def get_updated_stores_with_banana_deliveries(stores: dict[Any, models.Store]):
                 deliveries.append(models.BananaDelivery(rounds, delivery.banana_amount))
 
         updated_stores[agent_id] = models.Store(
-                agent_id,
                 stores[agent_id].action,
                 stores[agent_id].coins,
                 bananas,
@@ -90,7 +89,6 @@ def apply_singular_action(action, store: models.Store):
         amount = action.amount_to_buy
         if amount < 0 or amount > max_buy_bananas_amount or store.coins < amount * buy_price:
             return models.Store(
-                store.agent_id,
                 models.Invalid(),
                 store.coins,
                 store.bananas,
@@ -101,7 +99,6 @@ def apply_singular_action(action, store: models.Store):
             deliveries = store.banana_deliveries
             deliveries.append(models.BananaDelivery(1, amount))
             return models.Store(
-                store.agent_id,
                 models.BuyBananas(amount),
                 coins,
                 store.bananas,
@@ -111,7 +108,6 @@ def apply_singular_action(action, store: models.Store):
         amount = action.amount_to_buy
         if amount < 0 or amount > max_buy_promotions_amount or store.coins < amount * buy_price:
             return models.Store(
-                store.agent_id,
                 models.Invalid(),
                 store.coins,
                 store.bananas,
@@ -120,7 +116,6 @@ def apply_singular_action(action, store: models.Store):
         else:
             coins = store.coins - amount * buy_price
             return models.Store(
-                store.agent_id,
                 models.BuyPromotions(amount),
                 coins,
                 store.bananas,
@@ -132,7 +127,6 @@ def apply_singular_action(action, store: models.Store):
         return store
     else:
         return models.Store(
-            store.agent_id,
             models.Illegal(),
             store.coins,
             store.bananas,
@@ -149,7 +143,6 @@ def apply_sell_actions(sell_bananas_actions, stores: dict[Any, models.Store], nu
         bananas = stores[agent_id].bananas
         if bananas <= 0 or sell_price < min_sell_price or sell_price > max_sell_price or promotions_to_use > stores[agent_id].promotions:
             sell_bananas_result_stores[agent_id] = models.Store(
-                agent_id,
                 models.Invalid(),
                 stores[agent_id].coins,
                 stores[agent_id].bananas,
@@ -157,7 +150,6 @@ def apply_sell_actions(sell_bananas_actions, stores: dict[Any, models.Store], nu
                 stores[agent_id].promotions)
         else:
             valid_sell_bananas[agent_id] = models.Store(
-                agent_id,
                 sell_bananas_actions[agent_id],
                 stores[agent_id].coins,
                 stores[agent_id].bananas,
@@ -218,7 +210,6 @@ def get_updated_store(store: models.Store, number_of_customers_for_this_agent: i
     coins = store.coins + coins_earned
     promotions = store.promotions - store.action.use_promotions
     return models.Store(
-        store.agent_id,
         store.action,
         coins,
         bananas,
@@ -246,10 +237,10 @@ if __name__ == "__main__":
     agent3 = ag.Agent("3")
     agent4 = ag.Agent("4")
 
-    agents = [agent1, agent2, agent3, agent4]
+    agents = [agent1, agent2]
 
     # print("training...")
-    # for i in range(50000):
+    # for i in range(500000):
     #     play_game_match(agents)
     #     print(i)
     
@@ -257,6 +248,7 @@ if __name__ == "__main__":
     #     agent.save_policy()
 
     for agent in agents:
+        print(f"loading poliy for agent {agent.name}")
         agent.load_policy("policy_" + str(agent.name))
 
     game_match = play_game_match(agents)
@@ -269,7 +261,7 @@ if __name__ == "__main__":
         print("\tNumber of customers: " + str(round.number_of_customers))
         print("\tStores:")
         for agent_id in round.stores:
-            print("\t\tAgent ID: " + str(round.stores[agent_id].agent_id))
+            print("\t\tAgent ID: " + str(agent_id))
             print("\t\t\tAction: " + str(round.stores[agent_id].action))
             if isinstance(round.stores[agent_id].action, models.BuyBananas) or isinstance(round.stores[agent_id].action, models.BuyPromotions):
                 print("\t\t\t\tAmount to buy: " + str(round.stores[agent_id].action.amount_to_buy))

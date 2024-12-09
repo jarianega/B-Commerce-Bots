@@ -34,9 +34,9 @@ class Agent:
         possible_actions = []
         possible_actions.append(models.SkipRound().to_string())
         if own_store.coins > 0:
-            for i in range(1,11):
+            for i in range(1, own_store.coins + 1 if own_store.coins < 10 else 11):
                 possible_actions.append(models.BuyBananas(i).to_string())
-            for j in range(1,6):
+            for j in range(1, own_store.coins + 1 if own_store.coins < 5 else 6):
                 possible_actions.append(models.BuyPromotions(j).to_string())
         if own_store.bananas > 0:
             for k in range(1,11):
