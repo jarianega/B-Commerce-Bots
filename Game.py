@@ -3,6 +3,7 @@ from collections import defaultdict
 import numpy as np
 import models as models
 import Agent as ag
+import datetime
 
 number_of_rounds: int = 10
 max_buy_bananas_amount: int = 10
@@ -11,7 +12,7 @@ buy_price: int = 1
 min_sell_price: int = 1
 max_sell_price: int = 10
 
-def play_game_match(agents: list[ag.Agent]):
+def play_game_match_training_agents(agents: list[ag.Agent]):
     game_rounds = [initialize_first_round(agents)]
 
     for round_no in range(number_of_rounds):
@@ -23,20 +24,34 @@ def play_game_match(agents: list[ag.Agent]):
 
         game_round_result = calculate_game_round(game_rounds[round_no], actions_by_ids)
         
-        # for agent in agents:
-        #     agent.update_q_table(game_rounds[round_no], actions_by_ids[agent.id], game_round_result, 0)
+        for agent in agents:
+            agent.update_q_table(game_rounds[round_no], actions_by_ids[agent.id], game_round_result, 0)
 
         game_rounds.append(game_round_result)
 
     winners = calculate_winners(game_rounds[-1])
     
-    # for agent in agents:
-    #     reward = -1
-    #     if agent.id in winners:
-    #         reward = 1
-    #     agent.update_q_table(game_rounds[-1], models.SkipRound(), game_rounds[-1], reward)
+    for agent in agents:
+        reward = -1
+        if agent.id in winners:
+            reward = 1
+        agent.update_q_table(game_rounds[-1], models.SkipRound(), game_rounds[-1], reward)
     
     return agents, game_rounds, winners
+
+def play_game_match_trained_agents(agents: list[ag.Agent]):
+    game_rounds = [initialize_first_round(agents)]
+
+    for round_no in range(number_of_rounds):
+        actions_by_ids = {}
+
+        for agent in agents:
+            action = agent.take_action(game_rounds[round_no])
+            actions_by_ids[agent.id] = action
+
+        game_rounds.append(calculate_game_round(game_rounds[round_no], actions_by_ids))
+    
+    return agents, game_rounds, calculate_winners(game_rounds[-1])
 
 def initialize_first_round(agents: list[ag.Agent]):
     stores: dict[Any, models.Store] = {}
@@ -241,17 +256,18 @@ if __name__ == "__main__":
 
     # print("training...")
     # for i in range(500000):
-    #     play_game_match(agents)
+    #     play_game_match_training_agents(agents)
     #     print(i)
     
     # for agent in agents:
     #     agent.save_policy()
 
     for agent in agents:
-        print(f"loading poliy for agent {agent.name}")
+        print(f"loading poliy for agent {agent.name} (timestamp {datetime.datetime.now()})")
         agent.load_policy("policy_" + str(agent.name))
+        print(f"loaded poliy for agent {agent.name} (timestamp {datetime.datetime.now()})")
 
-    game_match = play_game_match(agents)
+    game_match = play_game_match_trained_agents(agents)
     agents_from_match = game_match[0]
     game_rounds_from_match = game_match[1]
     winners = game_match[2]

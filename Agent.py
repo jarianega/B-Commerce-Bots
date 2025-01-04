@@ -3,6 +3,8 @@ import uuid
 import models as models
 import numpy as np
 import pickle
+import keras
+from keras import layers
 
 class Agent:
     def __init__(self, name) -> None:
@@ -104,3 +106,105 @@ class Agent:
         fr = open(file, 'rb')
         self.Q = pickle.load(fr)
         fr.close()
+
+    def model(self):
+        x_table = self.map_q_x_table()
+        x_train = x_table[:x_table.__len__()*0.8]
+        x_test = x_table[-x_table.__len__()*0.2:]
+        y_table = self.map_q_y_table()
+        y_train = y_table[:x_table.__len__()*0.8]
+        y_test = y_table[-x_table.__len__()*0.2:]
+
+        model = keras.Sequential()
+        model.add(layers.Dense(units=64, activation='relu'))
+        model.add(layers.Dense(units=10, activation='softmax'))
+        model.compile(loss=keras.losses.categorical_crossentropy,
+                optimizer=keras.optimizers.SGD(learning_rate=0.01, momentum=0.9, nesterov=True),
+                metrics=keras.metrics.Accuracy)
+        
+        model.fit(x_train, y_train, epochs=5, batch_size=32)
+
+        loss_and_metrics = model.evaluate(x_test, y_test, batch_size=128)
+
+        classes = model.predict(x_test, batch_size=128)
+
+    def map_q_x_table(self):
+        x_table = []
+
+        for game_round in self.Q:
+            game_round_table = []
+
+            game_round_table.append(game_round.round_number)
+
+            action_types = [models.SkipRound, models.BuyBananas, models.BuyPromotions, models.SellBananas]
+            for type in action_types:
+                game_round_table.append(self.action_type_ratio(type, game_round.stores))
+
+            game_round_table.append(self.average_bananas(game_round.stores))
+
+            own_store: models.Store
+            for agent_id in game_round.stores:
+                if agent_id == self.id:
+                    own_store = game_round.stores[agent_id]
+
+            game_round_table.append(own_store.bananas)
+            game_round_table.append(own_store.coins)
+            game_round_table.append(own_store.promotions)
+
+            pending_bananas = 0
+            deliveries = 0
+            for delivery in own_store.banana_deliveries:
+                pending_bananas += delivery.banana_amount
+                deliveries += 1
+
+            game_round_table.append(pending_bananas)
+            game_round_table.append(deliveries)
+
+            for no in self.map_action(own_store.action):
+                game_round_table.append(no)
+
+            x_table.append(game_round_table)
+
+        return x_table
+
+    def action_type_ratio(self, action_type, stores: dict[Any, models.Store]):
+        count = 0
+        for agent_id in stores:
+            if isinstance(stores[agent_id].action, action_type):
+                count += 1
+        
+        return count / stores.__len__()
+
+    def average_bananas(self, stores: dict[Any, models.Store]):
+        count = 0
+        for agent_id in stores:
+            count += stores[agent_id].bananas
+        
+        return count / stores.__len__()
+
+    def map_q_y_table(self):
+        y_table = []
+
+        for pairs in self.Q.values():
+            max = -999
+            max_action: Any
+            for action in pairs:
+                if pairs[action] > max:
+                    max = pairs[action]
+                    max_action = action
+            
+            y_table.append(self.map_action(max_action))
+        
+        return y_table
+
+    def map_action(self, action):
+        if isinstance(action, models.SkipRound):
+            return [0, 0, 0]
+        elif isinstance(action, models.BuyBananas):
+            return [1, action.amount_to_buy, 0]
+        elif isinstance(action, models.BuyPromotions):
+            return [2, action.amount_to_buy, 0]
+        elif isinstance(action, models.SellBananas):
+            return [3, action.sell_price, action.use_promotions]
+        else:
+            raise TypeError()

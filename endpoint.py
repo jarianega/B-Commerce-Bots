@@ -10,3 +10,5 @@ def take_action(game_round: models.GameRound):
     agent.load_policy("policy_1")
     action = agent.take_action(game_round)
     return {action}
+
+# filen skal nok hedde main, men skal ikke bruges
