@@ -259,18 +259,19 @@ if __name__ == "__main__":
         agent4
     ]
 
-    # print("training...")
-    # for i in range(5000):
-    #     play_game_match_training_agents(agents)
-    #     print(i)
+    print("training...")
+    for i in range(500000):
+        play_game_match_training_agents(agents)
+        if(i % 100 == 0):
+            print(i)
     
-    # for agent in agents:
-    #     agent.save_policy()
+    for agent in agents:
+        agent.save_policy()
 
     for agent in agents:
-        print(f"loading poliy for agent {agent.name} (timestamp {datetime.datetime.now()})")
-        agent.load_policy("policy_" + str(agent.name))
-        print(f"loaded poliy for agent {agent.name} (timestamp {datetime.datetime.now()})")
+        print(f"loading poliy for agent {agent.id} (timestamp {datetime.datetime.now()})")
+        agent.load_policy("policy_" + str(agent.id))
+        print(f"loaded poliy for agent {agent.id} (timestamp {datetime.datetime.now()})")
         agent.model()
         print("model called")
 

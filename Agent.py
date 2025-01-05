@@ -3,13 +3,14 @@ import uuid
 import models as models
 import numpy as np
 import pickle
+import msgspec
 import keras
+import marshal
 from keras import layers
 
 class Agent:
-    def __init__(self, name) -> None:
-        self.id = uuid.uuid4()
-        self.name = name
+    def __init__(self, id) -> None:
+        self.id = id
         self.Q: dict[models.GameRound, dict[Any, float]] = {}
         self.learning_rate = 0.001
         self.exploration_rate = 0.5
@@ -98,7 +99,8 @@ class Agent:
         self.exploration_rate *= 0.99
 
     def save_policy(self):
-        fw = open('policy_' + str(self.name), 'wb')
+        print(["saving", self.id])
+        fw = open('policy_' + str(self.id), 'wb')
         pickle.dump(self.Q, fw)
         fw.close()
 
@@ -111,25 +113,34 @@ class Agent:
         print("model")
 
         x_table = self.map_q_x_table()
-        x_train = x_table[:round(x_table.__len__()*0.8)]
-        x_test = x_table[-round(x_table.__len__()*0.2):]
+        x_train = np.array(x_table[:round(x_table.__len__()*0.8)])
+        x_test = np.array(x_table[-round(x_table.__len__()*0.2):])
 
         y_table = self.map_q_y_table()
-        y_train = y_table[:round(x_table.__len__()*0.8)]
-        y_test = y_table[-round(x_table.__len__()*0.2):]
+        y_train = np.array(y_table[:round(x_table.__len__()*0.8)])
+        y_test = np.array(y_table[-round(x_table.__len__()*0.2):])
 
         model = keras.Sequential()
         model.add(layers.Dense(units=64, activation='relu'))
-        model.add(layers.Dense(units=10, activation='softmax'))
-        model.compile(loss=keras.losses.categorical_crossentropy,
-                optimizer=keras.optimizers.SGD(learning_rate=0.01, momentum=0.9, nesterov=True),
-                metrics=keras.metrics.Accuracy)
+        model.add(layers.Dense(units=3, activation='softmax'))
+
+        print("compile")
+        model.compile(
+            loss=keras.losses.categorical_crossentropy,
+            optimizer=keras.optimizers.SGD(learning_rate=0.01, momentum=0.9, nesterov=True),
+            metrics=[
+                keras.metrics.Accuracy
+            ],
+        )
         
+        print("fit")
         model.fit(x_train, y_train, epochs=5, batch_size=32)
 
         loss_and_metrics = model.evaluate(x_test, y_test, batch_size=128)
+        print("loss_and_metrics", loss_and_metrics)
 
         classes = model.predict(x_test, batch_size=128)
+        print(["classes", classes])
 
     def map_q_x_table(self):
         x_table = []
@@ -147,12 +158,11 @@ class Agent:
 
             own_store: models.Store | None = None
             for agent_id in game_round.stores:
-                print("agent-id:" + str(agent_id) + ":" + str(self.id))
                 if agent_id == self.id:
                     own_store = game_round.stores[agent_id]
 
             if not own_store:
-               raise ValueError()
+               raise ValueError("could not find own store")
 
             game_round_table.append(own_store.bananas)
             game_round_table.append(own_store.coins)
@@ -171,6 +181,7 @@ class Agent:
                 game_round_table.append(no)
 
             x_table.append(game_round_table)
+            # print(["game_round_table appended", game_round_table])
 
         print("x_table: " + str(x_table.__len__()))
         return x_table
@@ -200,13 +211,16 @@ class Agent:
                 if pairs[action] > max:
                     max = pairs[action]
                     max_action = action
+
+            if not max_action:
+                raise ValueError()
             
-            y_table.append(self.map_action(max_action))
+            y_table.append(self.map_action(self.get_action_from_string(max_action)))
         
         print("y_table: " + str(y_table.__len__()))
         return y_table
 
-    def map_action(self, action):
+    def map_action(self, action: object):
         if isinstance(action, models.SkipRound):
             return [0, 0, 0]
         elif isinstance(action, models.BuyBananas):
@@ -216,4 +230,4 @@ class Agent:
         elif isinstance(action, models.SellBananas):
             return [3, action.sell_price, action.use_promotions]
         else:
-            raise TypeError()
+            raise TypeError("invalid instance: " + str(action))
