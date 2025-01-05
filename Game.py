@@ -252,10 +252,15 @@ if __name__ == "__main__":
     agent3 = ag.Agent("3")
     agent4 = ag.Agent("4")
 
-    agents = [agent1]
+    agents = [
+        agent1, 
+        agent2, 
+        agent3, 
+        agent4
+    ]
 
     # print("training...")
-    # for i in range(500000):
+    # for i in range(5000):
     #     play_game_match_training_agents(agents)
     #     print(i)
     
@@ -267,6 +272,7 @@ if __name__ == "__main__":
         agent.load_policy("policy_" + str(agent.name))
         print(f"loaded poliy for agent {agent.name} (timestamp {datetime.datetime.now()})")
         agent.model()
+        print("model called")
 
     # game_match = play_game_match_trained_agents(agents)
     # agents_from_match = game_match[0]

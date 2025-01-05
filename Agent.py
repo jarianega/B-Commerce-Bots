@@ -36,13 +36,13 @@ class Agent:
         possible_actions = []
         possible_actions.append(models.SkipRound().to_string())
         if own_store.coins > 0:
-            for i in range(1, own_store.coins + 1 if own_store.coins < 10 else 11):
+            for i in range(1, min(own_store.coins, 3) + 1):
                 possible_actions.append(models.BuyBananas(i).to_string())
-            for j in range(1, own_store.coins + 1 if own_store.coins < 5 else 6):
+            for j in range(1, min(own_store.coins, 3) + 1):
                 possible_actions.append(models.BuyPromotions(j).to_string())
         if own_store.bananas > 0:
-            for k in range(1,11):
-                for l in range(own_store.promotions + 1):
+            for k in range(1,4):
+                for l in range(min(own_store.promotions, 3) + 1):
                     possible_actions.append(models.SellBananas(k, l).to_string())
         return possible_actions
 
@@ -111,12 +111,12 @@ class Agent:
         print("model")
 
         x_table = self.map_q_x_table()
-        x_train = x_table[:x_table.__len__()*0.8]
-        x_test = x_table[-x_table.__len__()*0.2:]
+        x_train = x_table[:round(x_table.__len__()*0.8)]
+        x_test = x_table[-round(x_table.__len__()*0.2):]
 
         y_table = self.map_q_y_table()
-        y_train = y_table[:x_table.__len__()*0.8]
-        y_test = y_table[-x_table.__len__()*0.2:]
+        y_train = y_table[:round(x_table.__len__()*0.8)]
+        y_test = y_table[-round(x_table.__len__()*0.2):]
 
         model = keras.Sequential()
         model.add(layers.Dense(units=64, activation='relu'))
@@ -145,10 +145,14 @@ class Agent:
 
             game_round_table.append(self.average_bananas(game_round.stores))
 
-            own_store: models.Store
+            own_store: models.Store | None = None
             for agent_id in game_round.stores:
+                print("agent-id:" + str(agent_id) + ":" + str(self.id))
                 if agent_id == self.id:
                     own_store = game_round.stores[agent_id]
+
+            if not own_store:
+               raise ValueError()
 
             game_round_table.append(own_store.bananas)
             game_round_table.append(own_store.coins)
