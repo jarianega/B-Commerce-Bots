@@ -252,7 +252,7 @@ if __name__ == "__main__":
     agent3 = ag.Agent("3")
     agent4 = ag.Agent("4")
 
-    agents = [agent1, agent2]
+    agents = [agent1]
 
     # print("training...")
     # for i in range(500000):
@@ -266,29 +266,30 @@ if __name__ == "__main__":
         print(f"loading poliy for agent {agent.name} (timestamp {datetime.datetime.now()})")
         agent.load_policy("policy_" + str(agent.name))
         print(f"loaded poliy for agent {agent.name} (timestamp {datetime.datetime.now()})")
+        agent.model()
 
-    game_match = play_game_match_trained_agents(agents)
-    agents_from_match = game_match[0]
-    game_rounds_from_match = game_match[1]
-    winners = game_match[2]
+    # game_match = play_game_match_trained_agents(agents)
+    # agents_from_match = game_match[0]
+    # game_rounds_from_match = game_match[1]
+    # winners = game_match[2]
 
-    for round in game_rounds_from_match:
-        print("Game round no: " + str(round.round_number))
-        print("\tNumber of customers: " + str(round.number_of_customers))
-        print("\tStores:")
-        for agent_id in round.stores:
-            print("\t\tAgent ID: " + str(agent_id))
-            print("\t\t\tAction: " + str(round.stores[agent_id].action))
-            if isinstance(round.stores[agent_id].action, models.BuyBananas) or isinstance(round.stores[agent_id].action, models.BuyPromotions):
-                print("\t\t\t\tAmount to buy: " + str(round.stores[agent_id].action.amount_to_buy))
-            elif isinstance(round.stores[agent_id].action, models.SellBananas):
-                print("\t\t\t\tSell price and promotrions used: " + str(round.stores[agent_id].action.sell_price) + ", " + str(round.stores[agent_id].action.use_promotions))
-            print("\t\t\tCoins: " + str(round.stores[agent_id].coins))
-            print("\t\t\tBananas: " + str(round.stores[agent_id].bananas))
-            print("\t\t\tBanana deliveries:")
-            for delivery in round.stores[agent_id].banana_deliveries:
-                print("\t\t\t\tDelivery rounds and amount: " + str(delivery.rounds_till_delivery) + ", " + str(delivery.banana_amount))
-            print("\t\t\tPromotions: " + str(round.stores[agent_id].promotions))
-    print("Winners:")
-    for agent_id in winners:
-        print(agent_id)
+    # for round in game_rounds_from_match:
+    #     print("Game round no: " + str(round.round_number))
+    #     print("\tNumber of customers: " + str(round.number_of_customers))
+    #     print("\tStores:")
+    #     for agent_id in round.stores:
+    #         print("\t\tAgent ID: " + str(agent_id))
+    #         print("\t\t\tAction: " + str(round.stores[agent_id].action))
+    #         if isinstance(round.stores[agent_id].action, models.BuyBananas) or isinstance(round.stores[agent_id].action, models.BuyPromotions):
+    #             print("\t\t\t\tAmount to buy: " + str(round.stores[agent_id].action.amount_to_buy))
+    #         elif isinstance(round.stores[agent_id].action, models.SellBananas):
+    #             print("\t\t\t\tSell price and promotrions used: " + str(round.stores[agent_id].action.sell_price) + ", " + str(round.stores[agent_id].action.use_promotions))
+    #         print("\t\t\tCoins: " + str(round.stores[agent_id].coins))
+    #         print("\t\t\tBananas: " + str(round.stores[agent_id].bananas))
+    #         print("\t\t\tBanana deliveries:")
+    #         for delivery in round.stores[agent_id].banana_deliveries:
+    #             print("\t\t\t\tDelivery rounds and amount: " + str(delivery.rounds_till_delivery) + ", " + str(delivery.banana_amount))
+    #         print("\t\t\tPromotions: " + str(round.stores[agent_id].promotions))
+    # print("Winners:")
+    # for agent_id in winners:
+    #     print(agent_id)

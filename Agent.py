@@ -108,9 +108,12 @@ class Agent:
         fr.close()
 
     def model(self):
+        print("model")
+
         x_table = self.map_q_x_table()
         x_train = x_table[:x_table.__len__()*0.8]
         x_test = x_table[-x_table.__len__()*0.2:]
+
         y_table = self.map_q_y_table()
         y_train = y_table[:x_table.__len__()*0.8]
         y_test = y_table[-x_table.__len__()*0.2:]
@@ -165,6 +168,7 @@ class Agent:
 
             x_table.append(game_round_table)
 
+        print("x_table: " + str(x_table.__len__()))
         return x_table
 
     def action_type_ratio(self, action_type, stores: dict[Any, models.Store]):
@@ -195,6 +199,7 @@ class Agent:
             
             y_table.append(self.map_action(max_action))
         
+        print("y_table: " + str(y_table.__len__()))
         return y_table
 
     def map_action(self, action):

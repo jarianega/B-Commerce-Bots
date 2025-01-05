@@ -1,3 +1,5 @@
 numpy
 fastapi
 Keras
+optree
+tensorflow
