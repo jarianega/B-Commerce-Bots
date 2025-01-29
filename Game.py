@@ -1,11 +1,11 @@
-from typing import Any
+from typing import Any, List
 from collections import defaultdict
 import numpy as np
 import models as models
 import Agent as ag
 import datetime
 
-number_of_rounds: int = 10
+number_of_rounds: int = 3
 max_buy_bananas_amount: int = 10
 max_buy_promotions_amount: int = 5
 buy_price: int = 1
@@ -32,10 +32,10 @@ def play_game_match_training_agents(agents: list[ag.Agent]):
     winners = calculate_winners(game_rounds[-1])
     
     for agent in agents:
-        reward = -1
+        reward = -10
         if agent.id in winners:
-            reward = 1
-        agent.update_q_table(game_rounds[-1], models.SkipRound(), game_rounds[-1], reward)
+            reward = 10
+        agent.update_q_table_last_round(game_rounds[-1], reward)
     
     return agents, game_rounds, winners
 
@@ -82,7 +82,7 @@ def get_updated_stores_with_banana_deliveries(stores: dict[Any, models.Store]):
 
     for agent_id in stores:
         bananas = stores[agent_id].bananas
-        deliveries: list[models.BananaDelivery] = []
+        deliveries: List[models.BananaDelivery] = []
         for delivery in stores[agent_id].banana_deliveries:
             if delivery.rounds_till_delivery <= 0:
                 bananas += delivery.banana_amount
@@ -247,33 +247,66 @@ def calculate_winners(previous_round: models.GameRound):
     return winners
 
 if __name__ == "__main__":
-    agent1 = ag.Agent("1")
-    agent2 = ag.Agent("2")
-    agent3 = ag.Agent("3")
-    agent4 = ag.Agent("4")
+    bot_agent = ag.Agent("3ac77c15-4b42-4d94-b41e-4443bdab872c")
+    agent1 = ag.Agent("17")
+    agent2 = ag.Agent("18")
 
     agents = [
+        #bot_agent,
         agent1, 
-        agent2, 
-        agent3, 
-        agent4
+        agent2
     ]
 
-    print("training...")
-    for i in range(500000):
-        play_game_match_training_agents(agents)
-        if(i % 100 == 0):
-            print(i)
+    # print("training...")
+    # for i in range(50000000):
+    #     play_game_match_training_agents(agents)
+    #     if(i % 100 == 0):
+    #         print(i)
     
-    for agent in agents:
-        agent.save_policy()
+    # for agent in agents:
+    #     agent.save_policy()
 
     for agent in agents:
         print(f"loading poliy for agent {agent.id} (timestamp {datetime.datetime.now()})")
         agent.load_policy("policy_" + str(agent.id))
         print(f"loaded poliy for agent {agent.id} (timestamp {datetime.datetime.now()})")
-        agent.model()
-        print("model called")
+
+        state_count = 0
+        q_value_count = 0
+        q_value_not_default_count = 0
+        for state in agent.Q:
+            state_count += 1
+            for action in agent.Q[state]:
+                q_value_count += 1
+                if agent.Q[state][action] != 0 and agent.Q[state][action] != -1 and agent.Q[state][action] != 10 and agent.Q[state][action] != -10:# and agent.Q[state][action] != 2 and agent.Q[state][action] != -2:
+                    q_value_not_default_count += 1
+        print(f"state count: {state_count}")
+        print(f"q value count: {q_value_count}")
+        print(f"q value not default count: {q_value_not_default_count}")
+
+        # values = []
+        # for av in agent.Q.values():
+        #     for v in av.values():
+        #         values.append(v)
+        #         # if v != 0 and v != -1 and v != 2 and v != -2:
+        #         #     print(v)
+        # print(values)
+
+    # import more_itertools
+    # from more_itertools import take
+    # # n_items: list[tuple[tuple[int, tuple[Any, ...]], dict[Any, float]]] = take(1000, bot_agent.Q.items())
+    # # n_values: list[float] = []
+    # # for list in n_items:
+    # #     for tuple_or_dict in list:
+    # #         if isinstance(tuple_or_dict, dict):
+    # #             for action in tuple_or_dict:
+    # #                 n_values.append(tuple_or_dict[action])
+    # # print(n_values)
+    # n_items = take(1000, agent2.Q.items())
+    # print(n_items)
+
+    # agent.model()
+    # print("model called")
 
     # game_match = play_game_match_trained_agents(agents)
     # agents_from_match = game_match[0]
